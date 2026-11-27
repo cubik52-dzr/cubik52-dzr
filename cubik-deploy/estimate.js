@@ -47,13 +47,27 @@ const DEMO_MODE = false;
       ['Вытяжка лонжерона', 10000, 'Замеры, вытяжка, контроль геометрии'], ['Восстановление проема двери', 8000, 'Замеры, восстановление, контроль проема'],
       ['Устранение перекоса кузова', 15000, 'Диагностика, правка, контроль геометрии'], ['Восстановление передней панели', 6000, 'Замеры, правка, восстановление формы'],
     ] },
+    enamel: { name: 'Подбор автоэмалей', rateUnit: 'за 100 г', items: [
+      ['Индивидуальный подбор цвета колористом', 870],
+      ['Слив краски по коду', 750],
+    ] },
+    aquaprint: { name: 'Аквапринт', items: [
+      ['Иммерсионная печать', null, 'Стоимость уточняется по фото детали'],
+    ] },
   };
   const money = value => `${new Intl.NumberFormat('ru-RU').format(value)} ₽`;
+  function itemPrice({ price, rateUnit }) {
+    if (price === null) return 'По оценке';
+    return rateUnit ? `${money(price)} ${rateUnit}` : `от ${money(price)}`;
+  }
   const selected = new Map();
   const catalog = new Map();
   const photos = [];
   const tabs = [...root.querySelectorAll('[role="tab"]')];
+  const activeTab = () => tabs.find(tab => tab.getAttribute('aria-selected') === 'true');
   const panels = root.querySelector('#price-panels');
+  const footnote = root.querySelector('.price-footnote');
+  const emptyEstimate = root.querySelector('#estimate-empty');
   const itemList = root.querySelector('#estimate-items');
   const comment = root.querySelector('#car-comment');
   const email = root.querySelector('#estimate-email');
@@ -74,12 +88,14 @@ const DEMO_MODE = false;
     panel.setAttribute('role', 'tabpanel');
     panel.setAttribute('aria-labelledby', `tab-${key}`);
     panel.hidden = key !== 'paint';
-    panel.innerHTML = `<div class="price-heading"><h3>${service.name}</h3><span>${service.unit}</span></div><ul class="price-list"></ul>`;
+    panel.innerHTML = `<div class="price-heading"><h3>${service.name}</h3>${service.unit ? `<span>${service.unit}</span>` : ''}</div><ul class="price-list"></ul>`;
+    if (key === 'enamel') panel.querySelector('h3').id = 'enamel';
     service.items.forEach(([name, price, description], index) => {
       const id = `${key}-${index}`;
-      catalog.set(id, { name, price, service: service.name });
+      const item = { name, price, service: service.name, rateUnit: service.rateUnit };
+      catalog.set(id, item);
       const li = document.createElement('li');
-      li.innerHTML = `<button class="price-row press" type="button" aria-pressed="false" data-item="${id}"><span class="price-indicator">${icon('<path d="m6 12 4 4 8-8"/>', 'price-check')}</span><span class="price-label"><span>${name}</span><small>${description}</small></span><span class="price-value">от ${money(price)}</span></button>`;
+      li.innerHTML = `<button class="price-row press" type="button" aria-pressed="false" data-item="${id}"><span class="price-indicator">${icon('<path d="m6 12 4 4 8-8"/>', 'price-check')}</span><span class="price-label"><span>${name}</span>${description ? `<small>${description}</small>` : ''}</span><span class="price-value">${itemPrice(item)}</span></button>`;
       panel.querySelector('ul').append(li);
     });
     panels.append(panel);
@@ -91,7 +107,7 @@ const DEMO_MODE = false;
   const tablist = root.querySelector('.estimate-tabs');
   tablist.prepend(tabIndicator);
   function positionTabIndicator() {
-    const active = tabs.find(tab => tab.getAttribute('aria-selected') === 'true');
+    const active = activeTab();
     tabIndicator.style.width = `${active.offsetWidth}px`;
     tabIndicator.style.height = `${active.offsetHeight}px`;
     tabIndicator.style.transform = `translate(${active.offsetLeft}px, ${active.offsetTop}px)`;
@@ -107,6 +123,8 @@ const DEMO_MODE = false;
       candidate.tabIndex = active ? 0 : -1;
       root.querySelector(`#${candidate.getAttribute('aria-controls')}`).hidden = !active;
     }
+    footnote.hidden = tab.dataset.service === 'enamel' || tab.dataset.service === 'aquaprint';
+    footnote.querySelector('.badge').hidden = tab.dataset.service !== 'paint';
     positionTabIndicator();
     updateRequest();
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -124,11 +142,17 @@ const DEMO_MODE = false;
     });
   });
 
-  const total = () => [...selected.values()].reduce((sum, item) => sum + item.price, 0);
+  function estimateTotal() {
+    const items = [...selected.values()];
+    const subtotal = items.reduce((sum, item) => sum + (item.price ?? 0), 0);
+    const hasUnpricedWork = items.some(item => item.price === null);
+    if (!subtotal) return hasUnpricedWork ? 'По оценке' : '—';
+    return `от ${money(subtotal)}${hasUnpricedWork ? ' + работы по оценке' : ''}`;
+  }
   function requestText() {
     return [
       'Здравствуйте! Хочу оценить ремонт в «Кубике».', '',
-      ...(selected.size ? ['Выбранные работы:', ...[...selected.values()].map(item => `• ${item.service} — ${item.name}: от ${money(item.price)}`), '', `Ориентировочно: от ${money(total())}`] : [`Категория: ${services[tabs.find(tab => tab.getAttribute('aria-selected') === 'true').id.replace('tab-', '')].name}`, 'Работы пока не выбраны. Нужна оценка по фото.', 'Ориентировочно: после осмотра']),
+      ...(selected.size ? ['Выбранные работы:', ...[...selected.values()].map(item => `• ${item.service} — ${item.name}: ${itemPrice(item)}`), '', `Ориентировочно: ${estimateTotal()}`] : [`Категория: ${activeTab().textContent.trim()}`, 'Работы пока не выбраны. Нужна оценка по фото.', 'Ориентировочно: после осмотра']),
       '', `Марка авто / комментарий: ${comment.value.trim() || 'не указаны'}`,
       '', `Прикреплено фото: ${photos.length} шт.${photos.length ? ' — отправлю следующим сообщением. Не забуду прикрепить выбранные файлы фото к письму или сообщению.' : ''}`,
       '', 'Понимаю, что точная стоимость определяется после осмотра.',
@@ -144,11 +168,11 @@ const DEMO_MODE = false;
   }
   function updateSelection() {
     for (const row of panels.querySelectorAll('[data-item]')) row.setAttribute('aria-pressed', String(selected.has(row.dataset.item)));
-    root.querySelector('#estimate-empty').hidden = selected.size > 0;
+    emptyEstimate.hidden = selected.size > 0;
     root.querySelector('#estimate-selected').hidden = selected.size === 0;
     root.querySelector('#estimate-count').textContent = `Выбрано: ${selected.size} ${new Intl.PluralRules('ru').select(selected.size) === 'one' ? 'позиция' : new Intl.PluralRules('ru').select(selected.size) === 'few' ? 'позиции' : 'позиций'}`;
     const price = root.querySelector('#estimate-total');
-    const nextPrice = selected.size ? `от ${money(total())}` : '—';
+    const nextPrice = estimateTotal();
     if (price.textContent !== nextPrice) {
       price.textContent = nextPrice;
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -165,7 +189,7 @@ const DEMO_MODE = false;
       remove.dataset.remove = id;
       remove.setAttribute('aria-label', `Убрать: ${item.service} — ${item.name}`);
       const label = document.createElement('span');
-      label.textContent = item.name;
+      label.textContent = item.rateUnit ? `${item.name} · ${item.rateUnit}` : item.name;
       remove.append(label);
       remove.insertAdjacentHTML('beforeend', closeIcon);
       li.append(remove);
@@ -187,7 +211,7 @@ const DEMO_MODE = false;
     selected.delete(remove.dataset.remove);
     updateSelection();
     const buttons = itemList.querySelectorAll('button');
-    (buttons[Math.min(index, buttons.length - 1)] || tabs.find(tab => tab.getAttribute('aria-selected') === 'true')).focus();
+    (buttons[Math.min(index, buttons.length - 1)] || activeTab()).focus();
   });
   comment.addEventListener('input', updateRequest);
 
@@ -214,7 +238,7 @@ const DEMO_MODE = false;
       const photo = { file, url: URL.createObjectURL(file), element: document.createElement('li') };
       photo.element.className = 'photo-preview';
       const img = document.createElement('img');
-      img.alt = `Фото повреждения: ${file.name}`;
+      img.alt = `Фото для оценки: ${file.name}`;
       img.src = photo.url;
       img.addEventListener('error', () => {
         removePhoto(photo);
@@ -295,7 +319,7 @@ const DEMO_MODE = false;
       gallery.replaceChildren(...photos.map(photo => {
         const img = document.createElement('img');
         img.src = photo.url;
-        img.alt = `Фото повреждения: ${photo.file.name}`;
+        img.alt = `Фото для оценки: ${photo.file.name}`;
         return img;
       }));
       gallery.hidden = photos.length === 0;
@@ -375,5 +399,10 @@ const DEMO_MODE = false;
   }
   vk.addEventListener('click', sendRequest);
   email.addEventListener('click', sendRequest);
+  function openEnamelLink() {
+    if (location.hash === '#enamel') activateTab(root.querySelector('#tab-enamel'));
+  }
+  window.addEventListener('hashchange', openEnamelLink);
+  openEnamelLink();
   updateSelection();
 })();

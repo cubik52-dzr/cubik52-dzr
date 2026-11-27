@@ -21,7 +21,6 @@
 .workshop-number { display: inline-flex; align-items: center; justify-self: start; min-height: 44px; font-size: var(--workshop-ui); font-weight: 500; }
 .workshop-messengers { display: flex; flex-wrap: wrap; gap: 8px; }
 .workshop-messengers a { display: inline-flex; align-items: center; justify-content: center; flex: 1; min-height: 44px; padding: 4px 10px; border: 1px solid var(--glass-edge); border-radius: 100px; font-size: var(--workshop-small); }
-#max-hint { grid-column: 1 / -1; color: var(--muted); font-size: var(--workshop-small); }
 .workshop-actions { display: flex; gap: 12px; margin-top: auto; }
 .workshop-button { display: flex; flex: 1; align-items: center; justify-content: center; min-height: 52px; padding: 12px 16px; border: 1px solid var(--glass-edge); border-radius: 12px; font-size: var(--workshop-ui); font-weight: 500; line-height: 1.45; text-align: center; }
 .workshop-primary { background: var(--text); color: var(--canvas); }

@@ -23,11 +23,11 @@
 }
 .contacts :where(button, input, textarea) { font: inherit; color: inherit; }
 .contacts button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.contacts :is(button, input, textarea):focus-visible { outline: 2px solid var(--text); outline-offset: 5px; }
+.contacts :is(button, input, textarea, [role="tabpanel"], .estimate-tabs):focus-visible { outline: 2px solid var(--text); outline-offset: 5px; }
 .contacts [hidden] { display: none !important; }
 .contacts .estimate-tabs {
   position: relative; isolation: isolate; display: inline-grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px;
+  grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px;
   max-width: 100%; padding: 5px; border-radius: 100px;
   background: var(--estimate-inset);
   box-shadow: inset 0 1px 3px rgba(0,0,0,.22), 0 1px 0 var(--estimate-edge);
@@ -48,18 +48,6 @@
 .estimate-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); margin-top: var(--estimate-space); }
 .estimate-card { min-width: 0; padding: var(--estimate-padding); border-radius: var(--radius); background: var(--estimate-surface); box-shadow: var(--estimate-top-light), var(--estimate-depth); border: 1px solid var(--glass-edge); }
 .estimate-card h3 { margin: 0; font-size: var(--estimate-title); font-weight: 500; line-height: 1.12; letter-spacing: -.035em; }
-.coating-services { display: grid; grid-template-columns: 2fr 1fr; gap: var(--estimate-space); margin-top: var(--estimate-space); }
-.coating-services > h3 { align-self: start; padding-inline-start: var(--estimate-space); border-inline-start: 1px solid var(--estimate-edge); }
-.enamel-rates { display: grid; gap: 12px; margin: 16px 0 0; font-size: var(--estimate-ui); }
-.enamel-rates div { display: flex; justify-content: space-between; gap: 4px 16px; }
-.enamel-rates dd { margin: 0; flex-shrink: 0; font-weight: 500; }
-@media (max-width: 760px) {
-  .coating-services { grid-template-columns: 1fr; }
-  .coating-services > h3 { padding: 16px 0 0; border-inline-start: 0; border-top: 1px solid var(--estimate-edge); }
-}
-@media (max-width: 460px) {
-  .enamel-rates div { flex-direction: column; }
-}
 .price-card { display: flex; flex-direction: column; }
 .price-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: var(--estimate-space); }
 .price-heading > span { flex-shrink: 0; color: var(--muted); font-size: var(--estimate-small); }
@@ -135,12 +123,13 @@
   .estimate-primary:hover::after { opacity: 1; transform: translateX(100%); }
 }
 @media (max-width: 900px) {
+  .contacts .estimate-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-radius: 28px; }
   .estimate-grid { grid-template-columns: 1fr; }
   .estimate-summary { min-height: 0; }
 }
 @media (max-width: 760px) {
   .contacts { --estimate-ui: 14px; --estimate-small: 12px; --estimate-title: 24px; }
-  .contacts .estimate-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-radius: 28px; }
+  .contacts .estimate-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .estimate-tabs button { padding: 8px 12px; }
   .estimate-grid { margin-top: 20px; }
   .price-row { gap: 8px; padding: 12px; }
